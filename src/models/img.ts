@@ -19,6 +19,10 @@ import {
   type ImgHandle,
 } from "./misc";
 import { ValidationErrorException, ValidationVirusException } from "./errors";
+import {
+  DocumentConversionOptionsSchema,
+  DocumentConversionResponseFields,
+} from "./document";
 
 // ============================================================================
 // Position and Geometry Types
@@ -153,24 +157,42 @@ export type ImgValidateResponse = z.infer<typeof ImgValidateResponseSchema>;
 // ============================================================================
 
 /**
- * Request to determine the orientation of an image based on text content
+ * Which orientation path to use.
+ * auto detects whether the image is a document. document uses text-based
+ * orientation only. non_document uses scene orientation only.
+ */
+export const ImgDocTypeSchema = z
+  .enum(["auto", "document", "non_document"])
+  .describe("Which orientation path to use");
+export type ImgDocType = z.infer<typeof ImgDocTypeSchema>;
+
+/**
+ * Request to return an image upright, in 90° steps.
+ * doc_type=auto (default) detects whether the image is a document.
  */
 export const ImgOrientationRequestSchema = z
   .object({
     img_handle: ImgHandleSchema.describe("Handle to the image to analyze"),
+    doc_type: ImgDocTypeSchema.optional().describe(
+      "auto: detect whether the image is a document. document: text-based orientation only. non_document: scene orientation only."
+    ),
   })
   .describe("Image orientation detection request");
 export type ImgOrientationRequest = z.infer<typeof ImgOrientationRequestSchema>;
 
 /**
- * Response to an orientation detection request
+ * Response to an orientation detection request.
+ * orientation is the rotation that was applied: 90 means the image was rotated
+ * 270° counter-clockwise. It is 0 when the image is returned unchanged.
  */
 export const ImgOrientationResponseSchema = z
   .object({
     rotated_img_handle: ImgHandleSchema.describe(
-      "Handle to the auto-rotated image"
+      "Handle to the upright image (unchanged if no rotation was applied)"
     ),
-    orientation: DiscreteAngleSchema.describe("Detected orientation angle"),
+    orientation: DiscreteAngleSchema.describe(
+      "Applied correction as a 90° step. 90° means the image was rotated 270° counter-clockwise. 0 if unchanged."
+    ),
   })
   .describe("Image orientation detection response");
 export type ImgOrientationResponse = z.infer<
@@ -632,3 +654,32 @@ export function okImg(response: ImgValidateResponse): ImgHandle {
   }
   throw new ValidationErrorException("Unknown validation response type");
 }
+
+// ============================================================================
+// Image to structured document
+// ============================================================================
+
+/**
+ * Request to convert an image to a structured document
+ */
+export const ImgToDocumentRequestSchema = z
+  .object({
+    img_handle: ImgHandleSchema.describe("Handle to the image to convert"),
+    options: DocumentConversionOptionsSchema.default({ ocr: "auto" }).describe(
+      "Options for the conversion",
+    ),
+  })
+  .describe("Image to document request");
+export type ImgToDocumentRequest = z.input<typeof ImgToDocumentRequestSchema>;
+
+/**
+ * Response to an image to document request
+ */
+export const ImgToDocumentResponseSchema = z
+  .object({
+    ...DocumentConversionResponseFields,
+  })
+  .describe("Image to document response");
+export type ImgToDocumentResponse = z.infer<
+  typeof ImgToDocumentResponseSchema
+>;

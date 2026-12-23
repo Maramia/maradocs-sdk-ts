@@ -15,7 +15,7 @@ npm install @maramia/maradocs-sdk-ts
 | Client | Auth | Use |
 |--------|------|-----|
 | `MaraDocsServer` | Account secret key | Account, workspace, and webview management. Server-side only. |
-| `MaraDocsClient` | Workspace secret | Document processing (`data`, `img`, `pdf`, `html`, `email`, `video`, `audio`, `flow`, `healthcheck`, `info`). |
+| `MaraDocsClient` | Workspace secret | Document processing (`data`, `img`, `pdf`, `html`, `email`, `document` (experimental), `video`, `audio`, `flow`, `healthcheck`, `info`). |
 
 Never embed the account secret in client-side code. Create a workspace with `MaraDocsServer` and pass `workspace_secret` to `MaraDocsClient`.
 
@@ -48,8 +48,10 @@ Validation responses are discriminated unions (`Ok`, `Error`, `Virus`). Use `okP
 
 ## Conventions
 
-- `RequestOptions` (`{ timeout?: number }`) is accepted **only on poll-based methods**: all `img` / `pdf` / `html` / `email` / `video` / `audio` methods, plus `data.mimeType`, `virusScan`, and transcoded downloads (`downloadMp4` / `Mp3` / `Wav` / `Flac`). Upload/download blobs, `createUpload` / `createDownload*`, account, workspace, webview, and healthcheck do not take it.
+- `RequestOptions` (`{ timeout?: number }`) is accepted **only on poll-based methods**: all `img` / `pdf` / `html` / `email` / `document` / `video` / `audio` methods, plus `data.mimeType`, `virusScan`, and transcoded downloads (`downloadMp4` / `Mp3` / `Wav` / `Flac`). Upload/download blobs, `createUpload` / `createDownload*`, account, workspace, webview, and healthcheck do not take it.
 - `createUpload` / `createDownload*` mint **proxy-only** URLs for unauthenticated third parties. `upload` / `download*` are first-party (SSE-C).
-- API errors throw `ApiErrorException` (`@maramia/maradocs-sdk-ts/models/errors`) with `apiError.code` and `apiError.message`. HTTP: 400 bad request, 402 insufficient credits, 422 validation, 500 internal.
+- An attached email is one attachment with its own handle and attachments. Use `collectPdfHandles` / `collectImgHandles` to read the whole tree.
+- `toDocument` and `client.document` are experimental. Sources must be upright, and exported text is untrusted input (it can contain text that is hidden in the source).
+- API errors throw `ApiErrorException` (`@maramia/maradocs-sdk-ts/models/errors`) with `apiError.code` and `apiError.message`. HTTP: 400 bad request, 402 insufficient credits, 422 validation, 500 internal, 503 task failed (code 1, refunded, retry may succeed).
 - Models are importable via `@maramia/maradocs-sdk-ts/models/<domain>` (e.g. `pdf`, `img`, `errors`).
 - Zod v4: `import { z } from "zod/v4"`.

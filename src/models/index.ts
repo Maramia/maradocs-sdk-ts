@@ -47,5 +47,8 @@ export * from "./html";
 // Email parsing
 export * from "./email";
 
+// Structured documents (exports of a DocumentHandle)
+export * from "./document";
+
 // Account and subaccount management
 export * from "./account";

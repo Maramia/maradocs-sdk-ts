@@ -13,6 +13,10 @@ import {
   type PdfHandle,
 } from "./misc";
 import { ValidationErrorException, ValidationVirusException } from "./errors";
+import {
+  DocumentConversionOptionsSchema,
+  DocumentConversionResponseFields,
+} from "./document";
 
 // ============================================================================
 // Common Types
@@ -53,6 +57,7 @@ export const PdfValidateRequestSchema = z
     ),
     password: z
       .string()
+      .nullable()
       .optional()
       .describe("Password to decrypt the PDF (if encrypted)"),
   })
@@ -198,6 +203,14 @@ export type PdfRotateResponse = z.infer<typeof PdfRotateResponseSchema>;
 // ============================================================================
 
 /**
+ * Page size normalization target for PDF optimization
+ */
+export const PdfPageNormalizationSchema = z
+  .enum(["none", "a4"])
+  .describe("Page size normalization target");
+export type PdfPageNormalization = z.infer<typeof PdfPageNormalizationSchema>;
+
+/**
  * Request to optimize a PDF (reduce file size by compressing images)
  */
 export const PdfOptimizeRequestSchema = z
@@ -211,6 +224,9 @@ export const PdfOptimizeRequestSchema = z
     ),
     image_color: PdfImgColorSchema.default("original").describe(
       "Color mode. Default: original",
+    ),
+    page_size: PdfPageNormalizationSchema.default("none").describe(
+      "Normalize page dimensions. 'a4' fits every page onto DIN A4 (portrait or landscape by aspect ratio): larger pages are scaled down, smaller pages are centered on a white A4 page. Pages within 3% of A4 stay unchanged. Default: none",
     ),
   })
   .describe("PDF optimization request");
@@ -260,6 +276,12 @@ export type PdfOcrToPdfResponse = z.infer<typeof PdfOcrToPdfResponseSchema>;
 export const PdfOrientationRequestSchema = z
   .object({
     pdf_handle: PdfHandleSchema.describe("Handle to the PDF to analyze"),
+    rotate_non_document_pages: z
+      .boolean()
+      .optional()
+      .describe(
+        "Also upright pages that are not documents (for example photos) from scene content, in 90° steps. Document pages always use the text-based orientation."
+      ),
   })
   .describe("PDF orientation detection request");
 export type PdfOrientationRequest = z.infer<typeof PdfOrientationRequestSchema>;
@@ -342,3 +364,32 @@ export function okPdf(response: PdfValidateResponse): PdfHandle {
   }
   throw new ValidationErrorException("Unknown validation response type");
 }
+
+// ============================================================================
+// PDF to structured document
+// ============================================================================
+
+/**
+ * Request to convert a PDF to a structured document
+ */
+export const PdfToDocumentRequestSchema = z
+  .object({
+    pdf_handle: PdfHandleSchema.describe("Handle to the PDF to convert"),
+    options: DocumentConversionOptionsSchema.default({ ocr: "auto" }).describe(
+      "Options for the conversion",
+    ),
+  })
+  .describe("PDF to document request");
+export type PdfToDocumentRequest = z.input<typeof PdfToDocumentRequestSchema>;
+
+/**
+ * Response to a PDF to document request
+ */
+export const PdfToDocumentResponseSchema = z
+  .object({
+    ...DocumentConversionResponseFields,
+  })
+  .describe("PDF to document response");
+export type PdfToDocumentResponse = z.infer<
+  typeof PdfToDocumentResponseSchema
+>;

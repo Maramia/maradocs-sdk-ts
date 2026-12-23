@@ -7,6 +7,7 @@ import { AudioEp } from "./audioEp";
 import { HtmlEp } from "./htmlEp";
 import { EmailEp } from "./emailEp";
 import { DataEp } from "./dataEp";
+import { DocumentEp } from "./documentEp";
 import { Flow } from "./flow";
 import { FetchWrapper } from "../shared/fetchWrapper";
 import { decodeWorkspaceInfo, parseEncryptionKey } from "../shared/decodeToken";
@@ -19,6 +20,8 @@ export class MaraDocsClient {
     audio: AudioEp;
     html: HtmlEp;
     email: EmailEp;
+    /** Exports of structured documents (Docling JSON, Markdown, text) */
+    document: DocumentEp;
     data: DataEp;
     flow: Flow;
     info: WorkspaceInfo;
@@ -42,6 +45,7 @@ export class MaraDocsClient {
         this.audio = new AudioEp(wrap);
         this.html = new HtmlEp(wrap);
         this.email = new EmailEp(wrap);
+        this.document = new DocumentEp(wrap);
         this.data = new DataEp(wrap);
         this.flow = new Flow(this.data, this.img, this.pdf);
     }

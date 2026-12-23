@@ -54,6 +54,7 @@ All errors from incorrect API usage are returned as `400 Bad Request`.
 Insufficient credits are returned as `402 Payment Required`.  
 Validation errors are returned as `422 Unprocessable Entity`.  
 Internal errors are returned as `500 Internal Server Error`.  
+Failed tasks are returned as `503 Service Unavailable` (`TASK_FAILED`, code 1): the task failed for a reason that is not yours, its credits are refunded and a retry may succeed.  
 
 API errors throw an `ApiErrorException` with both machine-readable codes and human-readable messages:
 
@@ -123,6 +124,8 @@ See [errors.ts](https://github.com/maramia/maradocs-sdk-ts/blob/main/src/models/
 | `toHtml` | Render validated email to HTML |
 | `toPdf` | Render validated email to PDF |
 
+An attached email (`.eml` or `.msg`) is one attachment with its own email handle and attachments, up to depth 3. Use `collectPdfHandles`, `collectImgHandles`, `collectEmailHandles` and `collectUnvalidatedFileHandles` (`@maramia/maradocs-sdk-ts/models/email`) to collect the files of the whole tree.
+
 ### Video Operations (`client.video`)
 
 | Method | Description |
@@ -138,6 +141,30 @@ Validation returns source video/audio metadata and a discriminated result (`Ok`,
 | `validate` | Validate audio |
 
 Validation returns source audio metadata and a discriminated result (`Ok`, `Error`, or `Virus`). Use `okAudio` to extract the handle on success.
+
+### Structured documents (experimental)
+
+May change in any release. Converts a source to a structured document (layout, reading order, tables; OCR for images and scans) and exports it.
+
+| Method | Description |
+|--------|-------------|
+| `pdf.toDocument` | Convert a PDF (up to 600 pages) |
+| `img.toDocument` | Convert an image |
+| `email.toDocument` | Convert an email; each PDF, image and attached email becomes its own document |
+| `document.toMarkdown` | Export as Markdown |
+| `document.toText` | Export as plain text |
+| `document.toDocling` | Export as Docling JSON (`DoclingDocument`) |
+
+```typescript
+const { document_handle, warnings } = await client.pdf.toDocument({ pdf_handle });
+const { markdown_handle } = await client.document.toMarkdown({ document_handle });
+const markdown = await (await client.data.downloadMarkdown({ markdown_handle })).text();
+```
+
+- `options: { ocr: "auto" | "force" | "off" }` controls OCR. `auto` (default) uses the text layer and OCRs images and scanned pages.
+- Conversions of more than 20 pages run one at a time and can wait for others to finish: allow for well over 15 minutes.
+- **Orientation:** pages must be upright. Text on sideways or upside-down pages is recognized, but its reading order can be wrong, without a warning. If the orientation is unknown, call `pdf.orientation` or `img.orientation` first and convert the `rotated_pdf_handle` or `rotated_img_handle` it returns. For emails, set `attachments: false` and convert the attachments separately.
+- **Hidden text:** a document can contain text that is not visible in the source (white, tiny or clipped text in a PDF). Treat it as untrusted input, especially when you pass it to an LLM: hidden text can carry prompt injections.
 
 ### Data Operations (`client.data`)
 
@@ -155,6 +182,7 @@ Validation returns source audio metadata and a discriminated result (`Ok`, `Erro
 | `downloadMp3` | Download audio as MP3 as Blob (optional `onProgress`) |
 | `downloadWav` | Download audio as WAV as Blob (optional `onProgress`) |
 | `downloadFlac` | Download audio as FLAC as Blob (optional `onProgress`) |
+| `downloadMarkdown` / `Text` / `Docling` | Download an export of a structured document (experimental) |
 | `downloadUnvalidated` | Download unvalidated file, e.g. email body (optional `onProgress`) |
 
 `create*` methods are for unauthenticated third parties — they always mint `proxy_url` and never expose SSE-C fields. `upload` / `download*` are first-party only:

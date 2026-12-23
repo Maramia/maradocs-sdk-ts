@@ -4,6 +4,9 @@
  */
 import { z } from "zod/v4";
 
+const FILE_TTL_MIN_SECONDS = 60 * 60;
+const FILE_TTL_MAX_SECONDS = 28 * 24 * 60 * 60;
+
 // ============================================================================
 // Workspace Creation
 // ============================================================================
@@ -13,6 +16,15 @@ import { z } from "zod/v4";
  */
 export const WorkspaceCreateRequestSchema = z.object({
     subaccount: z.guid().optional().describe("Subaccount to charge for the workspace (optional)"),
+    file_ttl: z
+        .number()
+        .int()
+        .min(FILE_TTL_MIN_SECONDS)
+        .max(FILE_TTL_MAX_SECONDS)
+        .optional()
+        .describe(
+            "Optional time-to-live in seconds for file handles and workspace file objects (1 hour to 28 days); default is set by the API",
+        ),
 }).describe("Workspace creation request");
 export type WorkspaceCreateRequest = z.infer<typeof WorkspaceCreateRequestSchema>;
 

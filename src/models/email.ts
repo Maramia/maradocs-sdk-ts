@@ -10,6 +10,8 @@ import {
   SignedHashSchema,
   HtmlHandleSchema,
   PdfHandleSchema,
+  DocumentHandleSchema,
+  type DocumentHandle,
   type UnvalidatedFileHandle,
   type PdfHandle,
   type ImgHandle,
@@ -18,6 +20,14 @@ import { DataMediaTypeResponseSchema } from "./data";
 import { PdfValidateResponseSchema, type PdfValidateResponse } from "./pdf";
 import { ImgValidateResponseSchema, type ImgValidateResponse } from "./img";
 import { ValidationErrorException, ValidationVirusException } from "./errors";
+import {
+  DocumentConversionOptionsSchema,
+  DocumentConversionResponseFields,
+  DocumentWarningSchema,
+  SkippedReasonSchema,
+  type DocumentWarning,
+  type SkippedReason,
+} from "./document";
 
 // ============================================================================
 // Address Types
@@ -61,7 +71,7 @@ export const EmailAttachmentSchema = z
       ])
       .nullable()
       .describe(
-        "PDF/IMG validation response. `null` if the attachment is not a PDF/IMG."
+        "Validation response of a PDF, image or attached email (.eml/.msg; its own attachments are nested in its `email_handle`). `null` for other files."
       ),
     name: Str255Schema.nullable().describe("Name of the attachment"),
     content_id: Str255Schema.nullable().describe(
@@ -345,7 +355,7 @@ export function okEmail(response: EmailValidateResponse): EmailHandle {
 
 /**
  * Collects all UnvalidatedFileHandles from an email and its nested emails.
- * Includes text_body, html_body, and all attachment file handles.
+ * Includes the file handles of all attachments, but not text_body and html_body.
  * @param email - The root email handle to traverse
  * @returns Array of all UnvalidatedFileHandles found in the email tree
  */
@@ -454,3 +464,98 @@ export function collectEmailHandles(email: EmailHandle): EmailHandle[] {
 
   return handles;
 }
+
+// ============================================================================
+// Email to structured document
+// ============================================================================
+
+/** Attached emails are validated and converted up to this depth (the email itself is depth 1) */
+export const EMAIL_MAX_DEPTH = 3;
+
+/**
+ * Request to convert an email to structured documents
+ */
+export const EmailToDocumentRequestSchema = z
+  .object({
+    email_handle: EmailHandleSchema.describe("Handle to the validated email"),
+    options: DocumentConversionOptionsSchema.default({ ocr: "auto" }).describe(
+      "Options for the conversion of the body and the attachments",
+    ),
+    attachments: z
+      .boolean()
+      .default(true)
+      .describe(
+        "Also convert the PDF, image and email attachments. Each attachment becomes its own document; attached emails are converted up to depth 3.",
+      ),
+  })
+  .describe("Email to document request");
+export type EmailToDocumentRequest = z.input<
+  typeof EmailToDocumentRequestSchema
+>;
+
+/**
+ * An attachment of a converted email
+ */
+export type EmailToDocumentAttachment = {
+  name?: string | null | undefined;
+  document_handle?: DocumentHandle | null | undefined;
+  skipped_reason?: SkippedReason | null | undefined;
+  warnings: DocumentWarning[];
+  attachments: EmailToDocumentAttachment[];
+};
+export const EmailToDocumentAttachmentSchema: z.ZodType<EmailToDocumentAttachment> =
+  z
+    .object({
+      name: z.string().max(255).nullish().describe("Name of the attachment"),
+      document_handle: DocumentHandleSchema.nullish().describe(
+        "Handle to the converted attachment. `null` if it was skipped.",
+      ),
+      skipped_reason: SkippedReasonSchema.nullish().describe(
+        "Why the attachment was not converted: `unsupported` (not a PDF, image or email), `invalid` (failed validation or could not be read) or `max_depth` (email nested too deep).",
+      ),
+      warnings: z
+        .array(DocumentWarningSchema)
+        .default([])
+        .describe("Parts of the attachment that could not be converted"),
+      get attachments() {
+        return z
+          .array(EmailToDocumentAttachmentSchema)
+          .default([])
+          .describe("Attachments of an attached email");
+      },
+    })
+    .describe("Attachment of a converted email");
+
+/**
+ * Number of emails, PDFs and images of an email to document request
+ */
+export const EmailToDocumentCountSchema = z
+  .object({
+    emails: z.number().int().default(0).describe("Emails"),
+    pdfs: z.number().int().default(0).describe("PDFs"),
+    pdf_pages: z.number().int().default(0).describe("Pages of the PDFs"),
+    imgs: z.number().int().default(0).describe("Images"),
+  })
+  .describe("Email to document count");
+export type EmailToDocumentCount = z.infer<typeof EmailToDocumentCountSchema>;
+
+/**
+ * Response to an email to document request. The document holds the headers and the body.
+ */
+export const EmailToDocumentResponseSchema = z
+  .object({
+    ...DocumentConversionResponseFields,
+    attachments: z
+      .array(EmailToDocumentAttachmentSchema)
+      .default([])
+      .describe(
+        "Attachments in the order of the email. Empty if `attachments` was false.",
+      ),
+    not_converted: EmailToDocumentCountSchema.optional().describe(
+      "Attachments that passed validation but could not be read, with everything attached to them. Their credits are refunded.",
+    ),
+  })
+  .describe("Email to document response");
+export type EmailToDocumentResponse = z.infer<
+  typeof EmailToDocumentResponseSchema
+>;

@@ -235,6 +235,57 @@ export const HtmlHandleSchema = z.object({
 export type HtmlHandle = z.infer<typeof HtmlHandleSchema>;
 
 /**
+ * Handle to a structured document in the workspace.
+ * The stored format is internal and may change: treat the handle as opaque and use
+ * `document.toDocling()`, `toMarkdown()` or `toText()` to export it.
+ */
+export const DocumentHandleSchema = z
+  .object({
+    signed_hash: SignedHashSchema,
+    file_handle: FileHandleSchema,
+    pages: z
+      .number()
+      .int()
+      .min(0)
+      .describe("Number of pages of the source (0 for an email body)"),
+  })
+  .describe("Handle to a structured document");
+export type DocumentHandle = z.infer<typeof DocumentHandleSchema>;
+
+/**
+ * Handle to a Docling JSON file (DoclingDocument) in the workspace that can be downloaded
+ */
+export const DoclingHandleSchema = z
+  .object({
+    signed_hash: SignedHashSchema,
+    file_handle: FileHandleSchema,
+  })
+  .describe("Handle to a Docling JSON file");
+export type DoclingHandle = z.infer<typeof DoclingHandleSchema>;
+
+/**
+ * Handle to a Markdown file in the workspace that can be downloaded
+ */
+export const MarkdownHandleSchema = z
+  .object({
+    signed_hash: SignedHashSchema,
+    file_handle: FileHandleSchema,
+  })
+  .describe("Handle to a Markdown file");
+export type MarkdownHandle = z.infer<typeof MarkdownHandleSchema>;
+
+/**
+ * Handle to a plain text file in the workspace that can be downloaded
+ */
+export const TextHandleSchema = z
+  .object({
+    signed_hash: SignedHashSchema,
+    file_handle: FileHandleSchema,
+  })
+  .describe("Handle to a plain text file");
+export type TextHandle = z.infer<typeof TextHandleSchema>;
+
+/**
  * Image quality for PDF operations (1-100).
  * Higher values produce better quality but larger file sizes.
  */

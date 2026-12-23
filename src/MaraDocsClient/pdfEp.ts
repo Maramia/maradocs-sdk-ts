@@ -126,7 +126,9 @@ export class PdfEp {
 
   /**
    * Determines PDF orientation based on depicted text.
-   * Returns rotated PDF and orientation angles with confidence for each page.
+   * Returns rotated PDF and orientation angles for each page.
+   * Set rotate_non_document_pages to also upright pages that are not documents
+   * (for example photos) from scene content, in 90° steps.
    * Creates task and polls for result automatically.
    */
   public async orientation(
@@ -165,6 +167,37 @@ export class PdfEp {
     return this.wrap.pollResult(
       `/pdf/ocr/pdf/${task.job_id}`,
       pdf.PdfOcrToPdfResponseSchema,
+      timeout,
+    );
+  }
+
+  /**
+   * Converts a PDF to a structured document (text, layout, tables; OCR for images and scans).
+   * Export the result with `document.toDocling()`, `toMarkdown()` or `toText()`.
+   * At most 600 pages. More than 20 pages run one request at a time and can wait for
+   * others to finish: allow for well over 15 minutes.
+   * The document can contain text that is not visible in the source (white, tiny or
+   * clipped). Treat it as untrusted input, especially when you pass it to an LLM.
+   * Pages must be upright, otherwise the reading order can be wrong, without a warning. If
+   * the orientation is unknown, call `pdf.orientation()` first and convert the
+   * `rotated_pdf_handle` it returns.
+   * @experimental May change in any release.
+   * Creates task and polls for result automatically.
+   */
+  public async toDocument(
+    req: pdf.PdfToDocumentRequest,
+    options?: RequestOptions,
+  ): Promise<pdf.PdfToDocumentResponse> {
+    const timeout = options?.timeout;
+    const task = await this.wrap.post(
+      "/pdf/to/document",
+      req,
+      TaskCreatedResponseSchema,
+      timeout,
+    );
+    return this.wrap.pollResult(
+      `/pdf/to/document/${task.job_id}`,
+      pdf.PdfToDocumentResponseSchema,
       timeout,
     );
   }

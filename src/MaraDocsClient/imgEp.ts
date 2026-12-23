@@ -79,8 +79,12 @@ export class ImgEp {
   }
 
   /**
-   * Determines image orientation based on depicted text.
-   * Returns rotated image and orientation angle with confidence.
+   * Returns the image upright, in 90° steps.
+   * doc_type=auto (default) detects whether the image is a document: documents
+   * are corrected from their text, other photos from scene content. Use
+   * document or non_document to skip that detection.
+   * orientation=90 means the image was rotated 270° counter-clockwise.
+   * orientation is 0 when the image is unchanged.
    * Creates task and polls for result automatically.
    */
   public async orientation(
@@ -255,6 +259,33 @@ export class ImgEp {
     return this.wrap.pollResult(
       `/img/ocr/to/pdf/${task.job_id}`,
       img.ImgOcrToPdfResponseSchema,
+      timeout,
+    );
+  }
+
+  /**
+   * Converts an image to a structured document (text, layout, tables; OCR for images and scans).
+   * Export the result with `document.toDocling()`, `toMarkdown()` or `toText()`.
+   * The image must be upright, otherwise the reading order can be wrong, without a warning. If
+   * the orientation is unknown, call `img.orientation()` first and convert the
+   * `rotated_img_handle` it returns.
+   * @experimental May change in any release.
+   * Creates task and polls for result automatically.
+   */
+  public async toDocument(
+    req: img.ImgToDocumentRequest,
+    options?: RequestOptions,
+  ): Promise<img.ImgToDocumentResponse> {
+    const timeout = options?.timeout;
+    const task = await this.wrap.post(
+      "/img/to/document",
+      req,
+      TaskCreatedResponseSchema,
+      timeout,
+    );
+    return this.wrap.pollResult(
+      `/img/to/document/${task.job_id}`,
+      img.ImgToDocumentResponseSchema,
       timeout,
     );
   }

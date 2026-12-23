@@ -7,6 +7,7 @@ import { z } from "zod/v4";
 export enum ApiErrorType {
   // Internal errors (0-99)
   INTERNAL_ERROR = 0,
+  TASK_FAILED = 1, // the task failed (e.g. a service was unavailable) and was refunded; retry later
 
   // Generic errors (100-199)
   FAILED_VERIFICATION = 100, // forged signing

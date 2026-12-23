@@ -246,7 +246,6 @@ export class DataEp {
     onProgress: (percent: number) => void = () => {},
     options?: RequestOptions,
   ): Promise<Blob> {
-    req = { ...req, use_proxy: undefined };
     const timeout = options?.timeout;
     const firstPartyReq = this.stripUseProxy(req);
     const task = await this.wrap.post(
@@ -470,6 +469,111 @@ export class DataEp {
       onProgress,
     );
     return new Blob([bytes]);
+  }
+
+  /**
+   * Mint a proxy download capability URL for an unauthenticated third party.
+   * @experimental May change in any release.
+   */
+  public async createDownloadDocling(
+    req: Omit<data.DataDownloadDoclingRequest, "use_proxy">,
+  ): Promise<CreateDownloadProxyResult> {
+    return this.mintDownloadProxy(
+      "/data/download/docling",
+      { ...req, use_proxy: true },
+      data.DataDownloadDoclingResponseSchema,
+    );
+  }
+
+  /**
+   * Downloads a Docling JSON file (DoclingDocument) from `document.toDocling()`.
+   * @experimental May change in any release.
+   */
+  public async downloadDocling(
+    req: data.DataDownloadDoclingRequest,
+    onProgress: (percent: number) => void = () => {},
+  ): Promise<Blob> {
+    const response = await this.mintDownloadFirstParty(
+      "/data/download/docling",
+      req,
+      data.DataDownloadDoclingResponseSchema,
+    );
+    const bytes = await this.downloadBinary(
+      response.url,
+      response.headers,
+      onProgress,
+    );
+    return new Blob([bytes], { type: "application/json" });
+  }
+
+  /**
+   * Mint a proxy download capability URL for an unauthenticated third party.
+   * @experimental May change in any release.
+   */
+  public async createDownloadMarkdown(
+    req: Omit<data.DataDownloadMarkdownRequest, "use_proxy">,
+  ): Promise<CreateDownloadProxyResult> {
+    return this.mintDownloadProxy(
+      "/data/download/markdown",
+      { ...req, use_proxy: true },
+      data.DataDownloadMarkdownResponseSchema,
+    );
+  }
+
+  /**
+   * Downloads a Markdown file from `document.toMarkdown()`.
+   * @experimental May change in any release.
+   */
+  public async downloadMarkdown(
+    req: data.DataDownloadMarkdownRequest,
+    onProgress: (percent: number) => void = () => {},
+  ): Promise<Blob> {
+    const response = await this.mintDownloadFirstParty(
+      "/data/download/markdown",
+      req,
+      data.DataDownloadMarkdownResponseSchema,
+    );
+    const bytes = await this.downloadBinary(
+      response.url,
+      response.headers,
+      onProgress,
+    );
+    return new Blob([bytes], { type: "text/markdown; charset=utf-8" });
+  }
+
+  /**
+   * Mint a proxy download capability URL for an unauthenticated third party.
+   * @experimental May change in any release.
+   */
+  public async createDownloadText(
+    req: Omit<data.DataDownloadTextRequest, "use_proxy">,
+  ): Promise<CreateDownloadProxyResult> {
+    return this.mintDownloadProxy(
+      "/data/download/text",
+      { ...req, use_proxy: true },
+      data.DataDownloadTextResponseSchema,
+    );
+  }
+
+  /**
+   * Downloads a plain text file from `document.toText()`.
+   * @experimental May change in any release.
+   */
+  public async downloadText(
+    req: data.DataDownloadTextRequest,
+    onProgress: (percent: number) => void = () => {},
+  ): Promise<Blob> {
+    const response = await this.mintDownloadFirstParty(
+      "/data/download/text",
+      req,
+      data.DataDownloadTextResponseSchema,
+    );
+    const bytes = await this.downloadBinary(
+      response.url,
+      response.headers,
+      onProgress,
+    );
+    return new Blob([bytes], { type: "text/plain; charset=utf-8" });
   }
 
   private async mintDownloadProxy<

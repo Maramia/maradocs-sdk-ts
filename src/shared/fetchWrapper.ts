@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 import { HttpErrorResponseSchema, ApiErrorException } from "../models/errors";
 
-const MAX_RETRIES = 120; // The backend waits 10 seconds per GET request. We will retry for up to one hour.
+const MAX_RETRIES = 360; // The backend waits 10 seconds per GET request. We will retry for up to one hour.
 
 export class FetchWrapper {
   private jwt: string;
@@ -103,7 +103,6 @@ export class FetchWrapper {
         clearTimeout(timer);
         return this.handleResponse(res, body, schema);
       } catch (err) {
-        console.error("Fetching URL:", this.apiUrlWithVersion + path);
         clearTimeout(timer);
         if (err instanceof Error && err.name === "AbortError") {
           throw new Error(`Request timeout after ${effectiveTimeout}ms`);

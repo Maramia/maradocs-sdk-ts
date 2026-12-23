@@ -13,6 +13,9 @@ import {
   OdtHandleSchema,
   Str255Schema,
   VideoHandleSchema,
+  DoclingHandleSchema,
+  MarkdownHandleSchema,
+  TextHandleSchema,
 } from "./misc";
 import {
   AudioContainerFormatSchema,
@@ -443,3 +446,93 @@ export const VirusScanResponseSchema = z
   })
   .describe("Virus scan response");
 export type VirusScanResponse = z.infer<typeof VirusScanResponseSchema>;
+
+// ============================================================================
+// Download - Docling
+// ============================================================================
+
+/**
+ * Request to download a Docling JSON file from the workspace
+ */
+export const DataDownloadDoclingRequestSchema = z
+  .object({
+    docling_handle: DoclingHandleSchema.describe("Handle to the Docling JSON file to download"),
+    expires_in: ExpirationTimeSchema,
+    use_proxy: UseProxySchema,
+  })
+  .describe("Docling download request");
+export type DataDownloadDoclingRequest = z.input<
+  typeof DataDownloadDoclingRequestSchema
+>;
+
+/**
+ * Response to a Docling JSON file download request
+ */
+export const DataDownloadDoclingResponseSchema = z
+  .object({
+    ...DownloadResponseFields,
+  })
+  .describe("Docling download response");
+export type DataDownloadDoclingResponse = z.infer<
+  typeof DataDownloadDoclingResponseSchema
+>;
+
+// ============================================================================
+// Download - Markdown
+// ============================================================================
+
+/**
+ * Request to download a Markdown file from the workspace
+ */
+export const DataDownloadMarkdownRequestSchema = z
+  .object({
+    markdown_handle: MarkdownHandleSchema.describe("Handle to the Markdown file to download"),
+    expires_in: ExpirationTimeSchema,
+    use_proxy: UseProxySchema,
+  })
+  .describe("Markdown download request");
+export type DataDownloadMarkdownRequest = z.input<
+  typeof DataDownloadMarkdownRequestSchema
+>;
+
+/**
+ * Response to a Markdown file download request
+ */
+export const DataDownloadMarkdownResponseSchema = z
+  .object({
+    ...DownloadResponseFields,
+  })
+  .describe("Markdown download response");
+export type DataDownloadMarkdownResponse = z.infer<
+  typeof DataDownloadMarkdownResponseSchema
+>;
+
+// ============================================================================
+// Download - Text
+// ============================================================================
+
+/**
+ * Request to download a plain text file from the workspace
+ */
+export const DataDownloadTextRequestSchema = z
+  .object({
+    text_handle: TextHandleSchema.describe("Handle to the plain text file to download"),
+    expires_in: ExpirationTimeSchema,
+    use_proxy: UseProxySchema,
+  })
+  .describe("Text download request");
+export type DataDownloadTextRequest = z.input<
+  typeof DataDownloadTextRequestSchema
+>;
+
+/**
+ * Response to a plain text file download request
+ */
+export const DataDownloadTextResponseSchema = z
+  .object({
+    ...DownloadResponseFields,
+  })
+  .describe("Text download response");
+export type DataDownloadTextResponse = z.infer<
+  typeof DataDownloadTextResponseSchema
+>;
